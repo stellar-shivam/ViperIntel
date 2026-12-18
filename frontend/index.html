@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ViperIntel — Threat Intelligence Platform</title>
+  <link rel="stylesheet" href="/style.css?v=contact-2" />
+</head>
+<body id="top">
+  <div class="bg-mesh" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Z M7 8l5 8 5-8"/></svg>
+        <span class="brand-name">VIPER<span class="accent">INTEL</span></span>
+      </div>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="/" class="nav-link active" aria-current="page">Home</a>
+        <a href="/scan.html" class="nav-link">Scan Input</a>
+        <a href="/analyzed.html" class="nav-link">Analyzed</a>
+        <a href="/database.html" class="nav-link">Database</a>
+      </nav>
+      <div class="status-group">
+        <button class="pill pill-btn" id="keys-toggle-btn" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 13a6 6 0 1 0-3-3l-8 8v4h4v-3h3v-2Z M17 7h.1"/></svg> API Keys <span id="keys-count">…</span></button>
+      </div>
+    </header>
+
+    <section class="keys-drawer hidden" id="keys-drawer" aria-label="API Key Readiness">
+      <div class="drawer-head">
+        <div>
+          <h2>API keys</h2>
+          <p class="muted">Configuration status only. Manage keys in the backend environment.</p>
+        </div>
+        <button class="icon-btn" id="keys-close-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="keys-grid" id="keys-grid"></div>
+    </section>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12h6l3-8 4 16 3-8h6"/></svg> MULTI-SOURCE ANALYSIS</div>
+          <h1>Threat intelligence<br><span class="accent">made simple.</span></h1>
+          <p>Check IP addresses, and file hashes against threat feeds and see what drives each risk score.</p>
+          <div class="hero-actions">
+            <a href="/scan.html" class="btn-primary btn-link"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M2 12h20"/></svg> Start New Scan</a>
+            <a href="/database.html" class="btn-secondary btn-link"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a9 3.5 0 1 0 18 0 9 3.5 0 1 0-18 0v12a9 3.5 0 0 0 18 0V6M3 12a9 3.5 0 0 0 18 0"/></svg> View Database</a>
+          </div>
+        </div>
+        <div class="radar" aria-hidden="true">
+          <div class="sweep"></div>
+          <i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+      </section>
+      <h2 class="section-title">Platform capabilities</h2>
+      <section class="features-stack">
+        <article class="card feature">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg>
+          <h3>IP reputation</h3>
+          <p>Look up cached intelligence and GitHub C2 feed entries. On a cache miss, the proxy checks VirusTotal, ThreatFox and AlienVault OTX.</p><button class="btn-secondary" id="sync">Sync C2 feed</button>
+        </article>
+        <article class="card feature">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H5v20h14V7l-5-5v6h5M8 13h8m-8 4h8m-5-6-1 8m5-8-1 8"/></svg>
+          <h3>Local file hashing</h3>
+          <p>Drop a file into the scanner to calculate its SHA-256 hash in your browser. When you start the scan, only the hash is sent for analysis. The file stays on your device.</p>
+        </article>
+        <article class="card feature">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19a10 10 0 1 1 18 0ZM12 15l5-6M4 12h2m6-7v2m6 5h2"/></svg>
+          <h3>Risk scoring</h3>
+          <p>The score is the share of three sources flagged, rounded to a percentage. Missing findings do not establish safety. Feed entries may use inferred flags.</p>
+        </article>
+        <article class="card feature">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a9 3.5 0 1 0 18 0 9 3.5 0 1 0-18 0v12a9 3.5 0 0 0 18 0V6M3 12a9 3.5 0 0 0 18 0"/></svg>
+          <h3>Report history</h3>
+          <p>Search reports saved in OpenSearch by indicator or filter them by type. Open a past scan to review provider findings and download the report as JSON or Markdown.</p>
+        </article>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="footer-brand" href="/">VIPER<span class="accent">INTEL</span></a>
+      <nav aria-label="Footer">
+        <a href="/scan.html">New scan</a>
+        <a href="/analyzed.html">Latest report</a>
+        <a href="/database.html">Database</a>
+      </nav>
+      <a href="#top">Back to top <span class="accent" aria-hidden="true">↑</span></a>
+      <p class="footer-contact">Contact – <a href="mailto:shivampal.skp2024@gmail.com">shivampal.skp2024@gmail.com</a></p>
+    </footer>
+  </div>
+  <script src="/common.js?v=keys-1"></script>
+</body>
+</html>

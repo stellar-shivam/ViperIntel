@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analyzed Report — ViperIntel</title>
+  <link rel="stylesheet" href="/style.css?v=contact-2" />
+</head>
+<body id="top">
+  <div class="bg-mesh" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Z M7 8l5 8 5-8"/></svg>
+        <span class="brand-name">VIPER<span class="accent">INTEL</span></span>
+      </div>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/scan.html" class="nav-link">Scan Input</a>
+        <a href="/analyzed.html" class="nav-link active" aria-current="page">Analyzed</a>
+        <a href="/database.html" class="nav-link">Database</a>
+      </nav>
+      <div class="status-group">
+        <button class="pill pill-btn" id="keys-toggle-btn" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 13a6 6 0 1 0-3-3l-8 8v4h4v-3h3v-2Z M17 7h.1"/></svg> API Keys <span id="keys-count">…</span></button>
+      </div>
+    </header>
+
+    <section class="keys-drawer hidden" id="keys-drawer" aria-label="API Key Readiness">
+      <div class="drawer-head">
+        <div>
+          <h2>API keys</h2>
+          <p class="muted">Configuration status only. Manage keys in the backend environment.</p>
+        </div>
+        <button class="icon-btn" id="keys-close-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="keys-grid" id="keys-grid"></div>
+    </section>
+
+    <main>
+      <div id="empty-state" class="card hidden" style="text-align:center; padding: 38px;">
+        <h2 style="margin-bottom: 8px;">No Analyzed Report Loaded</h2>
+        <p class="muted" style="margin-bottom: 18px;">Run a new scan or select a stored record from the OpenSearch database.</p>
+        <div class="hero-actions" style="justify-content: center;">
+          <a href="/scan.html" class="btn-primary btn-link">Go to Scan Input</a>
+          <a href="/database.html" class="btn-secondary btn-link">Browse Database</a>
+        </div>
+      </div>
+
+      <section id="report-section" class="report-section hidden" aria-live="polite">
+        <div class="overview-grid">
+          <div class="card animated-border risk-card">
+            <div class="card-label">RISK ASSESSMENT</div>
+            <div class="risk-row">
+              <div class="risk-score-wrap">
+                <span id="risk-score" class="risk-score">0</span>
+                <span class="risk-max">/100</span>
+              </div>
+              <span id="risk-badge" class="risk-badge">LOW RISK</span>
+            </div>
+            <div class="risk-bar-track">
+              <div id="risk-bar-fill" class="risk-bar-fill"></div>
+            </div>
+            <ul id="risk-factors" class="risk-factors"></ul>
+          </div>
+
+          <div class="card target-card">
+            <div class="card-head-row">
+              <div>
+                <div class="card-label">ANALYZED INDICATOR</div>
+                <div id="target-value" class="target-value"></div>
+              </div>
+              <span id="ioc-type-badge" class="pill pill-type">DOMAIN</span>
+            </div>
+
+            <div id="target-note" class="note-banner hidden"></div>
+
+            <div class="meta-row">
+              <span><strong>Checked:</strong> <span id="checked-at">—</span></span>
+              <span><strong>Flagged:</strong> <span id="flagged-summary">0 / 0</span></span>
+              <span><strong>OpenSearch:</strong> <span id="os-stored">—</span></span>
+            </div>
+
+            <div class="report-actions">
+              <button type="button" id="export-md-btn" class="btn-secondary">Generate Report (.md)</button>
+              <button type="button" id="export-json-btn" class="btn-secondary">Export JSON</button>
+              <a href="/scan.html" class="btn-ghost" style="text-decoration:none;">New Scan</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="providers-header">
+          <h2>Provider Findings</h2>
+          <span class="muted" id="provider-count-label"></span>
+        </div>
+        <div id="providers-grid" class="providers-grid"></div>
+
+        <div class="card summary-card">
+          <div class="card-label">PLAIN-ENGLISH SUMMARY <span class="mini-tag" id="ai-provider-tag">AI</span></div>
+          <div class="typing-controls hidden">
+            <button type="button" id="typing-sound" aria-pressed="false">Sound off</button>
+            <button type="button" id="typing-action">Replay</button>
+          </div>
+          <p id="ai-summary-text" class="summary-text"></p>
+        </div>
+      </section>
+      <details class="card"><summary>Full scan data</summary><pre id="raw"></pre></details>
+    </main>
+
+    <footer class="site-footer">
+      <a class="footer-brand" href="/">VIPER<span class="accent">INTEL</span></a>
+      <nav aria-label="Footer">
+        <a href="/scan.html">New scan</a>
+        <a href="/analyzed.html">Latest report</a>
+        <a href="/database.html">Database</a>
+      </nav>
+      <a href="#top">Back to top <span class="accent" aria-hidden="true">↑</span></a>
+      <p class="footer-contact">Contact – <a href="mailto:shivampal.skp2024@gmail.com">shivampal.skp2024@gmail.com</a></p>
+    </footer>
+  </div>
+
+  <script src="/common.js?v=keys-1"></script>
+  <script src="/analyzed.js?v=keys-1"></script>
+</body>
+</html>

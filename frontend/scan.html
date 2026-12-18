@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scan Input — ViperIntel</title>
+  <link rel="stylesheet" href="/style.css?v=keys-1" />
+</head>
+<body id="top">
+  <div class="bg-mesh" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <div class="app-shell scan-page">
+    <header class="topbar">
+      <div class="brand">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Z M7 8l5 8 5-8"/></svg>
+        <span class="brand-name">VIPER<span class="accent">INTEL</span></span>
+      </div>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/scan.html" class="nav-link active" aria-current="page">Scan Input</a>
+        <a href="/analyzed.html" class="nav-link">Analyzed</a>
+        <a href="/database.html" class="nav-link">Database</a>
+      </nav>
+      <div class="status-group">
+        <button class="pill pill-btn" id="keys-toggle-btn" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 13a6 6 0 1 0-3-3l-8 8v4h4v-3h3v-2Z M17 7h.1"/></svg> API Keys <span id="keys-count">…</span></button>
+      </div>
+    </header>
+
+    <section class="keys-drawer hidden" id="keys-drawer" aria-label="API Key Readiness">
+      <div class="drawer-head">
+        <div>
+          <h2>API keys</h2>
+          <p class="muted">Configuration status only. Manage keys in the backend environment.</p>
+        </div>
+        <button class="icon-btn" id="keys-close-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="keys-grid" id="keys-grid"></div>
+    </section>
+
+    <main>
+      <section class="search-panel animated-border">
+        <div class="search-header">
+          <h1>Submit Indicator or File Hash</h1>
+          <p class="muted">
+            Enter an <strong>IP address</strong> or <strong>64-char SHA-256 Hash</strong>.
+          </p>
+        </div>
+
+        <form id="check-form" class="search-form" novalidate>
+          <div class="input-wrap">
+            <input
+              id="ioc-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="e.g. 8.8.8.8 or SHA-256 hash..."
+            />
+            <button id="check-btn" type="submit" class="btn-primary">
+              <span class="btn-text">Analyze</span>
+              <span class="btn-loader hidden" aria-hidden="true"></span>
+            </button>
+          </div>
+          <p id="input-error" class="error-msg hidden" role="alert"></p>
+        </form>
+
+        <!-- Local On-Device File Hasher -->
+        <div id="file-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop a file to hash locally">
+          <input id="file-picker" type="file" class="hidden" />
+          <div class="dropzone-title">Drop any file here (or click) to compute SHA-256 locally</div>
+          <div class="dropzone-sub" id="dropzone-status">Your file stays on your device — only the 64-character SHA-256 hash is checked.</div>
+        </div>
+
+        <div class="quick-samples">
+          <span class="muted">Quick samples:</span>
+          <button type="button" class="sample-chip" data-sample="8.8.8.8">8.8.8.8</button>
+          <button type="button" class="sample-chip" data-sample="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855">SHA-256 Hash</button>
+        </div>
+      </section>
+    </main>
+
+  </div>
+
+  <script src="/common.js?v=keys-1"></script>
+  <script src="/scan.js"></script>
+</body>
+</html>

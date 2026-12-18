@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenSearch Database — ViperIntel</title>
+  <link rel="stylesheet" href="/style.css?v=calendar-1" />
+</head>
+<body id="top">
+  <div class="bg-mesh" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Z M7 8l5 8 5-8"/></svg>
+        <span class="brand-name">VIPER<span class="accent">INTEL</span></span>
+      </div>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/scan.html" class="nav-link">Scan Input</a>
+        <a href="/analyzed.html" class="nav-link">Analyzed</a>
+        <a href="/database.html" class="nav-link active" aria-current="page">Database</a>
+      </nav>
+      <div class="status-group">
+        <button class="pill pill-btn" id="keys-toggle-btn" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 13a6 6 0 1 0-3-3l-8 8v4h4v-3h3v-2Z M17 7h.1"/></svg> API Keys <span id="keys-count">…</span></button>
+      </div>
+    </header>
+
+    <section class="keys-drawer hidden" id="keys-drawer" aria-label="API Key Readiness">
+      <div class="drawer-head">
+        <div>
+          <h2>API keys</h2>
+          <p class="muted">Configuration status only. Manage keys in the backend environment.</p>
+        </div>
+        <button class="icon-btn" id="keys-close-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="keys-grid" id="keys-grid"></div>
+    </section>
+
+    <main>
+      <section class="card animated-border">
+        <div class="history-head">
+          <div>
+            <h2>OpenSearch Threat Database</h2>
+            <p class="muted">Click any stored indicator to open its full analyzed report.</p>
+          </div>
+          <button type="button" id="refresh-history-btn" class="btn-ghost">Refresh</button>
+        </div>
+
+        <form id="db-filter-form" class="db-controls">
+          <input id="db-search" type="text" placeholder="Filter by IP, filename, or hash..." />
+          <select id="db-type-filter">
+            <option value="">All IOC Types</option>
+            <option value="ip">IP Address</option>
+            <option value="sha256">SHA-256 Hash</option>
+          </select>
+          <details class="date-filter">
+            <summary>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <rect x="3" y="5" width="18" height="16" rx="3"/>
+                <path d="M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/>
+              </svg>
+              <span id="date-label">All dates</span>
+            </summary>
+            <div class="date-panel">
+              <label>Search by
+                <select id="date-mode">
+                  <option value="day">Single date</option>
+                  <option value="range">Date range</option>
+                </select>
+              </label>
+              <label><span id="start-label">Date</span><input type="date" id="date-start"></label>
+              <label id="end-label" hidden>Through<input type="date" id="date-end"></label>
+              <div class="date-actions">
+                <button type="button" class="btn-ghost" id="clear-date">Clear</button>
+                <button type="button" class="btn-secondary" id="apply-date">Apply dates</button>
+              </div>
+            </div>
+          </details>
+          <button type="submit" class="btn-secondary">Filter</button>
+        </form>
+
+        <div id="history-list" class="history-list">
+          <p class="muted">Loading OpenSearch records...</p>
+        </div>
+      </section>
+      <div id="pager" hidden><button class="btn-secondary" id="prev">Previous</button> <span id="count"></span> <button class="btn-secondary" id="next">Next</button></div>
+    </main>
+
+    <footer class="site-footer">
+      <a class="footer-brand" href="/">VIPER<span class="accent">INTEL</span></a>
+      <nav aria-label="Footer">
+        <a href="/scan.html">New scan</a>
+        <a href="/analyzed.html">Latest report</a>
+        <a href="/database.html">Database</a>
+      </nav>
+      <a href="#top">Back to top <span class="accent" aria-hidden="true">↑</span></a>
+      <p class="footer-contact">Contact – <a href="mailto:shivampal.skp2024@gmail.com">shivampal.skp2024@gmail.com</a></p>
+    </footer>
+  </div>
+
+  <script src="/common.js?v=keys-1"></script>
+  <script src="/database.js?v=calendar-1"></script>
+</body>
+</html>

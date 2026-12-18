@@ -1,0 +1,28 @@
+input - domains, links, ip addr, file hash
+frontend - html + css (home, upload, analyze, database)
+
+proc - api services (virus total, threatFox api, alienVault) OTX), summary - gemini / openai ; scoring
+backend -  python flask / fast api
+
+output - analysis + store in db
+database - opensearch db
+
+
+
+//BACKEND
+Fastapi
+
+scanner-app/
+├── app/
+│   ├── main.py              # Entry point: creates FastAPI() & mounts routers
+│   ├── core/
+│   │   └── config.py        # Loads .env variables & API keys
+│   ├── api/
+│   │   └── routes.py        # HTTP endpoints (POST /scan, GET /scan/{id})
+│   ├── schemas/
+│   │   └── scan.py          # Pydantic models (strict Inp/Outp JSON shapes)
+│   └── services/
+│       ├── orchestrator.py  # Runs providers concurrently & merges results
+│       └── providers/       # 1 file per API (virustotal.py, urlscan.py)
+├── .env                     # Secret API keys (add to .gitignore)
+└── requirements.txt         # Installed packages
