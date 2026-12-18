@@ -104,3 +104,9 @@ dropzone.addEventListener("drop", (e) => {
   dropzone.classList.remove("dragover");
   if (e.dataTransfer.files.length) hashFileLocally(e.dataTransfer.files[0]);
 });
+
+const prefillIoc = new URLSearchParams(window.location.search).get("ioc");
+if (prefillIoc) {
+  input.value = prefillIoc;
+  input.focus();
+}

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Threat Dashboard — ViperIntel</title>
+  <link rel="stylesheet" href="/style.css?v=dash-1" />
+</head>
+<body id="top">
+  <div class="bg-mesh" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <div class="app-shell dashboard-shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Z M7 8l5 8 5-8"/></svg>
+        <span class="brand-name">VIPER<span class="accent">INTEL</span></span>
+      </div>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/dashboard.html" class="nav-link active" aria-current="page">Dashboard</a>
+        <a href="/scan.html" class="nav-link">Scan Input</a>
+        <a href="/analyzed.html" class="nav-link">Analyzed</a>
+        <a href="/database.html" class="nav-link">Database</a>
+      </nav>
+      <div class="status-group">
+        <button class="pill pill-btn" id="keys-toggle-btn" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 13a6 6 0 1 0-3-3l-8 8v4h4v-3h3v-2Z M17 7h.1"/></svg> API Keys <span id="keys-count">…</span></button>
+      </div>
+    </header>
+
+    <section class="keys-drawer hidden" id="keys-drawer" aria-label="API Key Readiness">
+      <div class="drawer-head">
+        <div>
+          <h2>API keys</h2>
+          <p class="muted">Configuration status only. Manage keys in the backend environment.</p>
+        </div>
+        <button class="icon-btn" id="keys-close-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="keys-grid" id="keys-grid"></div>
+    </section>
+
+    <main>
+      <section class="dash-toolbar" aria-label="Dashboard controls">
+        <div class="dash-title-group">
+          <div class="eyebrow">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l4-4 4 3 5-7"/></svg>
+            LIVE THREAT TELEMETRY
+          </div>
+          <div class="dash-heading-row">
+            <h1>Threat Overview</h1>
+            <span class="pill dash-status-pill" id="dash-health-pill">
+              <span class="status-dot" id="dash-health-dot"></span>
+              <span id="dash-health-text">Connecting…</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="dash-actions">
+          <label class="sr-only" for="dash-range">Time range</label>
+          <select id="dash-range" class="dash-select" aria-label="Dashboard time range">
+            <option value="24h">Past 24 Hours</option>
+            <option value="7d">Past 7 Days</option>
+            <option value="30d" selected>Past 30 Days</option>
+            <option value="all">All Time</option>
+          </select>
+          <button type="button" id="dash-sync-btn" class="btn-secondary">Sync C2 Feed</button>
+          <button type="button" id="dash-refresh-btn" class="btn-ghost">Refresh</button>
+          <a href="/scan.html" class="btn-primary dash-scan-cta">New Scan</a>
+        </div>
+      </section>
+
+      <p id="dash-error" class="error-msg hidden" role="alert"></p>
+
+      <section class="dash-grid" aria-label="Threat intelligence widgets">
+        <!-- 1. Indicators by Verdict (Donut) -->
+        <article class="card dash-card">
+          <header class="dash-card-head">
+            <div class="dash-card-title-wrap">
+              <h2>Indicators by Verdict</h2>
+              <div class="dash-seg" role="group" aria-label="Verdict dataset">
+                <button type="button" class="dash-seg-btn active" data-verdict-mode="combined">All IOCs</button>
+                <button type="button" class="dash-seg-btn" data-verdict-mode="scans">Scans</button>
+              </div>
+            </div>
+            <a href="/database.html" class="dash-view-more">View More <span aria-hidden="true">→</span></a>
+          </header>
+          <div class="dash-donut-wrap" id="verdict-chart">
+            <p class="muted">Loading verdict breakdown…</p>
+          </div>
+        </article>
+
+        <!-- 2. Hosts by Country (Bar Chart) -->
+        <article class="card dash-card">
+          <header class="dash-card-head">
+            <h2>Hosts by Country</h2>
+            <a href="/database.html" class="dash-view-more">View More <span aria-hidden="true">→</span></a>
+          </header>
+          <div class="dash-chart-box" id="country-chart">
+            <p class="muted">Loading country distribution…</p>
+          </div>
+        </article>
+
+        <!-- 3. Most Severe Indicators -->
+        <article class="card dash-card">
+          <header class="dash-card-head">
+            <h2>Most Severe Indicators</h2>
+            <a href="/database.html" class="dash-view-more">View More <span aria-hidden="true">→</span></a>
+          </header>
+          <div class="dash-list" id="severe-list">
+            <p class="muted">Loading severe indicators…</p>
+          </div>
+        </article>
+
+        <!-- 4. C2 Feed & Provider Intel -->
+        <article class="card dash-card">
+          <header class="dash-card-head">
+            <h2>C2 Feed &amp; Intel</h2>
+            <select id="intel-filter" class="dash-mini-select" aria-label="Filter intel stream">
+              <option value="all">All Sources</option>
+              <option value="criminalip_c2">C2 Feed Only</option>
+              <option value="lookups">Provider Lookups</option>
+            </select>
+          </header>
+          <div class="dash-feed-list" id="intel-feed-list">
+            <p class="muted">Loading threat feed…</p>
+          </div>
+        </article>
+
+        <!-- 5. Latest Scan Reports -->
+        <article class="card dash-card">
+          <header class="dash-card-head">
+            <h2>Latest Reports</h2>
+            <a href="/database.html" class="dash-view-more">View All <span aria-hidden="true">→</span></a>
+          </header>
+          <div class="dash-reports-list" id="latest-reports-list">
+            <p class="muted">Loading recent reports…</p>
+          </div>
+        </article>
+
+        <!-- 6. My Top Threats — C2 & Ports -->
+        <article class="card dash-card">
+          <header class="dash-card-head">
+            <h2>Top Threats — C2 &amp; Ports</h2>
+            <div class="dash-head-meta">
+              <span class="dash-count-chip" title="Unique C2 / Malware Targets" id="chip-targets">0 targets</span>
+              <a href="/database.html" class="dash-view-more">View All <span aria-hidden="true">→</span></a>
+            </div>
+          </header>
+          <div class="dash-tabs" role="tablist" aria-label="Top threat dimension">
+            <button type="button" class="dash-tab active" data-threat-tab="c2_targets">C2 Targets</button>
+            <button type="button" class="dash-tab" data-threat-tab="open_ports">Open Ports</button>
+            <button type="button" class="dash-tab" data-threat-tab="sources">Sources</button>
+          </div>
+          <div class="dash-ranked-list" id="top-threats-list">
+            <p class="muted">Loading ranked threats…</p>
+          </div>
+        </article>
+
+        <!-- 7. Detections Over Time (Multi-line Trend Chart) -->
+        <article class="card dash-card dash-card-trend">
+          <header class="dash-card-head">
+            <h2>Detections Based on Verdict</h2>
+            <div class="dash-head-meta">
+              <div class="dash-inline-legend" aria-hidden="true">
+                <span><i class="dot dot-harmful"></i>Harmful</span>
+                <span><i class="dot dot-suspicious"></i>Suspicious</span>
+                <span><i class="dot dot-low"></i>Low Risk</span>
+                <span><i class="dot dot-clean"></i>Clean</span>
+              </div>
+              <a href="/database.html" class="dash-view-more">View More <span aria-hidden="true">→</span></a>
+            </div>
+          </header>
+          <div class="dash-trend-box" id="trend-chart">
+            <p class="muted">Loading timeline…</p>
+          </div>
+        </article>
+
+        <!-- 8. Top Flagged IPs & AS Owners (2-Column Ranked Card) -->
+        <article class="card dash-card dash-card-actors">
+          <header class="dash-card-head">
+            <h2>Top Threats — Flagged IPs &amp; ASNs</h2>
+            <div class="dash-head-meta">
+              <span class="dash-count-chip" id="chip-countries">0 countries</span>
+              <a href="/database.html" class="dash-view-more">View All <span aria-hidden="true">→</span></a>
+            </div>
+          </header>
+          <div class="dash-actors-grid" id="top-actors-grid">
+            <p class="muted">Loading top indicators…</p>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="footer-brand" href="/">VIPER<span class="accent">INTEL</span></a>
+      <nav aria-label="Footer">
+        <a href="/dashboard.html">Dashboard</a>
+        <a href="/scan.html">New scan</a>
+        <a href="/analyzed.html">Latest report</a>
+        <a href="/database.html">Database</a>
+      </nav>
+      <a href="#top">Back to top <span class="accent" aria-hidden="true">↑</span></a>
+      <p class="footer-contact">Contact – <a href="mailto:shivampal.skp2024@gmail.com">shivampal.skp2024@gmail.com</a></p>
+    </footer>
+  </div>
+
+  <div id="dash-tooltip" class="dash-tooltip hidden" role="tooltip"></div>
+
+  <script src="/common.js?v=dash-1"></script>
+  <script src="/dashboard.js?v=dash-1"></script>
+</body>
+</html>

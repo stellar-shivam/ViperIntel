@@ -7,6 +7,7 @@ import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import asyncio
+from collections import Counter
 import time
 
 import httpx
@@ -366,6 +367,340 @@ async def get_scan_history(
     hits = res["hits"]
     items = [history_record(hit) for hit in hits["hits"]]
     return {"count": len(items), "total": hits["total"]["value"], "items": items}
+
+
+def _parse_epoch_seconds(value) -> int | None:
+    """Normalize integer seconds, milliseconds, or ISO/datetime strings into Unix seconds."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, (int, float)):
+        ts = int(value)
+        return ts // 1000 if ts > 100_000_000_000 else ts
+    if isinstance(value, str):
+        s = value.strip()
+        if s.isdigit():
+            ts = int(s)
+            return ts // 1000 if ts > 100_000_000_000 else ts
+        try:
+            dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return int(dt.timestamp())
+        except ValueError:
+            pass
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
+            try:
+                return int(datetime.strptime(s, fmt).replace(tzinfo=timezone.utc).timestamp())
+            except ValueError:
+                continue
+    return None
+
+
+def _classify_ip_doc(doc: dict) -> str:
+    """Return normalized verdict (harmful, suspicious, low_risk, clean) for an IP doc."""
+    verdict = (doc.get("verdict") or "").strip().lower()
+    if verdict in ("harmful", "suspicious", "low_risk", "clean"):
+        return verdict
+    if doc.get("source") == "criminalip_c2":
+        scores = f"{doc.get('score_inbound', '')} {doc.get('score_outbound', '')} {doc.get('score', '')}".lower()
+        if "moderate" in scores or "medium" in scores:
+            return "suspicious"
+        return "harmful"
+    if doc.get("malicious") is True:
+        return "harmful"
+    if doc.get("malicious") is False:
+        return "clean"
+    return "clean"
+
+
+def _classify_history_doc(doc: dict) -> str:
+    """Return normalized verdict for a scan-history document."""
+    verdict = (doc.get("verdict") or "").strip().lower()
+    if verdict in ("harmful", "suspicious", "low_risk", "clean"):
+        return verdict
+    if doc.get("malicious") is True:
+        return "harmful"
+    return "clean"
+
+
+async def _fetch_all_docs(client: AsyncOpenSearch, index_name: str, size: int = 5000) -> list[dict]:
+    """Fetch documents from an OpenSearch index, returning [] if the index does not exist."""
+    try:
+        res = await client.search(
+            index=index_name,
+            body={"size": size, "track_total_hits": True},
+        )
+        return [{"_id": hit["_id"], **hit["_source"]} for hit in res["hits"]["hits"]]
+    except NotFoundError:
+        return []
+
+
+@app.get("/dashboard")
+async def get_dashboard(range: str = Query("30d", pattern="^(24h|7d|30d|all)$")):
+    """Aggregate OpenSearch IP intelligence and scan history for the threat dashboard."""
+    now = int(time.time())
+    window_seconds = {"24h": 86400, "7d": 7 * 86400, "30d": 30 * 86400, "all": None}[range]
+    cutoff = (now - window_seconds) if window_seconds else None
+
+    ip_docs_all, history_docs_all = await asyncio.gather(
+        _fetch_all_docs(app.state.os_client, OS_INDEX),
+        _fetch_all_docs(app.state.os_client, HISTORY_INDEX),
+    )
+
+    def _in_window(ts: int | None) -> bool:
+        return cutoff is None or (ts is not None and ts >= cutoff)
+
+    # Filter scan-history by window
+    history_docs = []
+    history_by_indicator: dict[str, str] = {}
+    for doc in history_docs_all:
+        ts = _parse_epoch_seconds(doc.get("timestamp"))
+        ind = doc.get("value") or doc.get("sha256") or doc.get("filename") or ""
+        if ind and ind not in history_by_indicator:
+            history_by_indicator[ind] = doc["_id"]
+        if _in_window(ts):
+            history_docs.append({**doc, "_ts": ts or 0})
+    history_docs.sort(key=lambda d: d["_ts"], reverse=True)
+
+    # Normalize & filter cached IP docs by window
+    ip_docs = []
+    for doc in ip_docs_all:
+        ts = (
+            _parse_epoch_seconds(doc.get("scan_time"))
+            or _parse_epoch_seconds(doc.get("last_seen"))
+            or _parse_epoch_seconds(doc.get("first_seen"))
+        )
+        if _in_window(ts):
+            ip_docs.append({**doc, "_ts": ts or 0})
+    ip_docs.sort(key=lambda d: d["_ts"], reverse=True)
+
+    # 1. Verdict breakdown (across cached IPs + file scans so C2 feed + scans are unified)
+    verdict_counts = Counter({"harmful": 0, "suspicious": 0, "low_risk": 0, "clean": 0})
+    scan_verdict_counts = Counter({"harmful": 0, "suspicious": 0, "low_risk": 0, "clean": 0})
+    for doc in ip_docs:
+        verdict_counts[_classify_ip_doc(doc)] += 1
+    for doc in history_docs:
+        v = _classify_history_doc(doc)
+        scan_verdict_counts[v] += 1
+        if doc.get("type") == "file":
+            verdict_counts[v] += 1
+
+    # 2. Hosts by Country (from threat-intel-ips, fallback to virustotal.country)
+    country_counts: Counter[str] = Counter()
+    for doc in ip_docs:
+        country = (doc.get("country") or (doc.get("virustotal") or {}).get("country") or "").strip().upper()
+        if country:
+            country_counts[country] += 1
+    hosts_by_country = [{"country": code, "count": cnt} for code, cnt in country_counts.most_common(8)]
+
+    # 3. Most Severe Indicators (harmful/suspicious first, newest first)
+    severity_rank = {"harmful": 3, "suspicious": 2, "low_risk": 1, "clean": 0}
+    cached_ip_verdicts = {
+        doc.get("ip"): _classify_ip_doc(doc)
+        for doc in ip_docs
+        if doc.get("ip")
+    }
+    severe_candidates = []
+    seen_indicators = set()
+    for doc in ip_docs:
+        verdict = _classify_ip_doc(doc)
+        if verdict not in ("harmful", "suspicious"):
+            continue
+        ind = doc.get("ip") or ""
+        if not ind or ind in seen_indicators:
+            continue
+        seen_indicators.add(ind)
+        country = (doc.get("country") or (doc.get("virustotal") or {}).get("country") or "").upper()
+        target_c2 = doc.get("target_c2") or ""
+        as_owner = doc.get("as_owner") or (doc.get("virustotal") or {}).get("as_owner") or ""
+        subtitle = " · ".join(p for p in (target_c2 or as_owner, country) if p) or (doc.get("source") or "cached")
+        severe_candidates.append({
+            "id": history_by_indicator.get(ind),
+            "indicator": ind,
+            "type": "ip",
+            "verdict": verdict,
+            "severity": "Critical" if verdict == "harmful" else "High",
+            "country": country,
+            "subtitle": subtitle,
+            "source": doc.get("source") or "opensearch",
+            "timestamp": doc["_ts"],
+        })
+    for doc in history_docs:
+        verdict = _classify_history_doc(doc)
+        if verdict not in ("harmful", "suspicious"):
+            continue
+        ind = doc.get("value") or doc.get("filename") or doc.get("sha256") or ""
+        if not ind or ind in seen_indicators:
+            continue
+        if doc.get("type") != "file" and ind in cached_ip_verdicts and cached_ip_verdicts[ind] not in ("harmful", "suspicious"):
+            continue
+        seen_indicators.add(ind)
+        severe_candidates.append({
+            "id": doc["_id"],
+            "indicator": ind,
+            "type": "file" if doc.get("type") == "file" else "ip",
+            "verdict": verdict,
+            "severity": "Critical" if verdict == "harmful" else "High",
+            "country": "",
+            "subtitle": f"{doc.get('flags', 0)}/3 flags · {doc.get('source', 'scan')}",
+            "source": doc.get("source") or "scan",
+            "timestamp": doc["_ts"],
+        })
+    severe_candidates.sort(key=lambda x: (severity_rank.get(x["verdict"], 0), x["timestamp"]), reverse=True)
+    severe_indicators = severe_candidates[:8]
+
+    # 4. C2 Feed & Provider Intel stream
+    intel_feed = []
+    for doc in ip_docs[:12]:
+        src = doc.get("source") or "opensearch"
+        country = (doc.get("country") or (doc.get("virustotal") or {}).get("country") or "").upper()
+        if src == "criminalip_c2":
+            badge = "C2 FEED"
+            badge_kind = "danger"
+            target = doc.get("target_c2") or "Unknown C2"
+            headline = f"{doc.get('ip')} · {target}"
+            ports = doc.get("open_ports") or "—"
+            score = doc.get("score") or "Critical"
+            meta = f"SCORE: {score} · PORTS: {ports}" + (f" · {country}" if country else "")
+        else:
+            verdict = _classify_ip_doc(doc)
+            badge = src.upper().replace("_", " ")
+            badge_kind = "danger" if verdict == "harmful" else "warn" if verdict in ("suspicious", "low_risk") else "ok"
+            as_owner = doc.get("as_owner") or (doc.get("virustotal") or {}).get("as_owner") or "Direct lookup"
+            headline = f"{doc.get('ip')} · {as_owner}"
+            tf_malware = (doc.get("threatfox") or {}).get("malware")
+            otx_pulses = (doc.get("otx") or {}).get("pulse_count")
+            extras = [f"VERDICT: {verdict.upper()}"]
+            if tf_malware:
+                extras.append(f"MALWARE: {tf_malware}")
+            if otx_pulses is not None:
+                extras.append(f"OTX PULSES: {otx_pulses}")
+            if country:
+                extras.append(country)
+            meta = " · ".join(extras)
+        intel_feed.append({
+            "id": history_by_indicator.get(doc.get("ip", "")),
+            "indicator": doc.get("ip") or "",
+            "badge": badge,
+            "badge_kind": badge_kind,
+            "headline": headline,
+            "meta": meta,
+            "timestamp": doc["_ts"],
+            "source": src,
+        })
+
+    # 5. Latest Scan Reports (from scan-history)
+    latest_reports = []
+    for doc in history_docs[:8]:
+        is_file = doc.get("type") == "file"
+        ind = doc.get("filename") or doc.get("value") or doc.get("sha256") or "Unknown"
+        src = (doc.get("source") or "scan").upper().replace("_", " ")
+        latest_reports.append({
+            "id": doc["_id"],
+            "indicator": ind,
+            "type": "file" if is_file else "ip",
+            "verdict": _classify_history_doc(doc),
+            "flags": doc.get("flags"),
+            "source": doc.get("source") or "scan",
+            "category": f"{'FILE' if is_file else 'IP'} · {src}",
+            "timestamp": doc["_ts"],
+        })
+
+    # 6. Top Threats (C2 Targets, Open Ports, Sources)
+    c2_counts: Counter[str] = Counter()
+    port_counts: Counter[str] = Counter()
+    source_counts: Counter[str] = Counter()
+    as_counts: Counter[str] = Counter()
+    for doc in ip_docs:
+        if doc.get("target_c2"):
+            c2_counts[str(doc["target_c2"]).strip()] += 1
+        tf_malware = (doc.get("threatfox") or {}).get("malware")
+        if tf_malware:
+            c2_counts[str(tf_malware).strip()] += 1
+        raw_ports = str(doc.get("open_ports") or "").strip()
+        if raw_ports:
+            for p in raw_ports.replace(";", ",").split(","):
+                p_clean = p.strip()
+                if p_clean:
+                    port_counts[f"Port {p_clean}"] += 1
+        src = (doc.get("source") or "").strip()
+        if src:
+            source_counts[src] += 1
+        as_owner = (doc.get("as_owner") or (doc.get("virustotal") or {}).get("as_owner") or "").strip()
+        if as_owner:
+            as_counts[as_owner] += 1
+
+    # 7. Detections Over Time (bucketed by hour for 24h, else by day)
+    bucket_fmt = "%Y-%m-%d %H:00" if range == "24h" else "%Y-%m-%d"
+    label_fmt = "%H:%M" if range == "24h" else "%b %d"
+    timeline_map: dict[str, dict[str, int]] = {}
+    timeline_labels: dict[str, str] = {}
+
+    def _add_timeline_point(ts: int, verdict: str):
+        if ts <= 0:
+            return
+        dt = datetime.fromtimestamp(ts, tz=timezone.utc)
+        key = dt.strftime(bucket_fmt)
+        if key not in timeline_map:
+            timeline_map[key] = {"harmful": 0, "suspicious": 0, "low_risk": 0, "clean": 0}
+            timeline_labels[key] = dt.strftime(label_fmt)
+        timeline_map[key][verdict] += 1
+
+    for doc in ip_docs:
+        _add_timeline_point(doc["_ts"], _classify_ip_doc(doc))
+    for doc in history_docs:
+        _add_timeline_point(doc["_ts"], _classify_history_doc(doc))
+
+    timeline = [
+        {"bucket": key, "label": timeline_labels[key], **timeline_map[key]}
+        for key in sorted(timeline_map.keys())[-14:]
+    ]
+
+    # 8. Top Flagged IPs & AS Owners (for 2-column ranked card)
+    flagged_ips = []
+    for doc in severe_candidates:
+        if doc["type"] != "ip":
+            continue
+        flagged_ips.append({
+            "id": doc["id"],
+            "indicator": doc["indicator"],
+            "country": doc["country"],
+            "subtitle": doc["subtitle"],
+            "verdict": doc["verdict"],
+        })
+        if len(flagged_ips) >= 6:
+            break
+
+    return {
+        "range": range,
+        "generated_at": now,
+        "summary": {
+            "total_ips": len(ip_docs),
+            "total_scans": len(history_docs),
+            "c2_feed_count": sum(1 for d in ip_docs if d.get("source") == "criminalip_c2"),
+            "harmful_count": verdict_counts["harmful"],
+            "unique_countries": len(country_counts),
+            "unique_targets": len(c2_counts),
+        },
+        "verdict_breakdown": {
+            "combined": {"total": sum(verdict_counts.values()), "counts": dict(verdict_counts)},
+            "scans": {"total": sum(scan_verdict_counts.values()), "counts": dict(scan_verdict_counts)},
+        },
+        "hosts_by_country": hosts_by_country,
+        "severe_indicators": severe_indicators,
+        "intel_feed": intel_feed,
+        "latest_reports": latest_reports,
+        "top_threats": {
+            "c2_targets": [{"name": k, "count": v} for k, v in c2_counts.most_common(10)],
+            "open_ports": [{"name": k, "count": v} for k, v in port_counts.most_common(10)],
+            "sources": [{"name": k, "count": v} for k, v in source_counts.most_common(10)],
+        },
+        "timeline": timeline,
+        "top_actors": {
+            "flagged_ips": flagged_ips,
+            "as_owners": [{"name": k, "count": v} for k, v in as_counts.most_common(6)],
+        },
+    }
 
 
 async def vt_lookup_ip(ip: str) -> dict | None:
